@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import path from 'path';
+import authRoutes from './routes/auth.route.js';
 import videoRoutes from './routes/video.route.js';
 
 const app = express();
@@ -13,9 +14,14 @@ const dashMimeTypes = {
   '.ts': 'video/mp2t'
 };
 
-app.use(cors());
+app.use(
+  cors({
+    exposedHeaders: ['x-access-token']
+  })
+);
 app.use(express.json());
 
+app.use('/auth/user', authRoutes);
 app.use('/videos', videoRoutes);
 app.use('/uploads', express.static('uploads'));
 
