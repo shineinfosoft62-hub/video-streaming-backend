@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import multer from 'multer';
 import {
+  logout,
   refreshToken,
   signin,
   signup
@@ -12,5 +13,6 @@ const formData = multer();
 router.post('/signup', formData.none(), signup);
 router.post('/signin', formData.none(), signin);
 router.post('/refresh-token', formData.none(), refreshToken);
+router.post('/logout', formData.none(), logout);
 
 export default router;

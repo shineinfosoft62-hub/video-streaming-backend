@@ -2,6 +2,7 @@ import User from '../models/user.model.js';
 import {
   createAuthTokens,
   signAccessToken,
+  verifyAccessToken,
   verifyRefreshToken
 } from '../utils/jwt.util.js';
 
@@ -212,6 +213,38 @@ export const refreshToken = async (req, res) => {
   } catch {
     return res.status(401).json({
       message: 'Invalid or expired refresh token'
+    });
+  }
+};
+
+export const logout = async (req, res) => {
+  try {
+    const authHeader = req.headers.authorization;
+    const token = authHeader?.startsWith('Bearer ')
+      ? authHeader.split(' ')[1]
+      : null;
+    if (token) {
+      try {
+        verifyAccessToken(token);
+      } catch (error) {
+        console.error(
+          'Error verifying token during logout:',
+          error.message
+        );
+      }
+    }
+
+    res.clearCookie('accessToken');
+    res.clearCookie('refreshToken');
+
+    return res.status(200).json({
+      status: true,
+      message: 'Logout successfully'
+    });
+  } catch {
+    return res.status(500).json({
+      status: false,
+      message: 'Internal server error'
     });
   }
 };
