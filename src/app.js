@@ -1,5 +1,6 @@
 import express from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
 import path from 'path';
 import authRoutes from './routes/auth.route.js';
 import videoRoutes from './routes/video.route.js';
@@ -15,7 +16,20 @@ const dashMimeTypes = {
 };
 
 app.use(
+  helmet({
+    crossOriginResourcePolicy: false
+  })
+);
+
+app.use(
   cors({
+    origin: '*',
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: [
+      'Content-Type',
+      'Authorization',
+      'x-refresh-token'
+    ],
     exposedHeaders: ['x-access-token']
   })
 );

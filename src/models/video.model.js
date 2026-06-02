@@ -14,6 +14,10 @@ const videoSchema = new mongoose.Schema({
     type: String,
     required: true
   },
+  thumbnailUrl: {
+    type: String,
+    default: ''
+  },
   manifestUrl: {
     type: String,
     required: true

@@ -6,6 +6,7 @@ import Video from '../models/video.model.js';
 import { renditions } from '../constant/videoconstant.js';
 
 const uploadDir = path.resolve('uploads');
+const thumbnailDir = path.join(uploadDir, 'thumbnails');
 const streamDir = path.resolve('streams');
 
 const ensureDirectory = (directory) => {
@@ -139,6 +140,56 @@ const createDashManifest = (
   });
 };
 
+const createVideoThumbnail = (
+  inputPath,
+  outputPath
+) => {
+  ensureDirectory(path.dirname(outputPath));
+
+  return new Promise((resolve, reject) => {
+    const ffmpegArgs = [
+      '-y',
+      '-ss',
+      '00:00:01',
+      '-i',
+      path.resolve(inputPath),
+      '-frames:v',
+      '1',
+      '-vf',
+      'scale=640:-1',
+      '-q:v',
+      '2',
+      outputPath
+    ];
+
+    const ffmpegProcess = spawn(
+      ffmpegPath,
+      ffmpegArgs
+    );
+
+    let stderr = '';
+
+    ffmpegProcess.stderr.on('data', (chunk) => {
+      stderr += chunk.toString();
+    });
+
+    ffmpegProcess.on('error', reject);
+
+    ffmpegProcess.on('close', (code) => {
+      if (code === 0) {
+        resolve(outputPath);
+        return;
+      }
+
+      reject(
+        new Error(
+          stderr || `ffmpeg thumbnail exited with code ${code}`
+        )
+      );
+    });
+  });
+};
+
 export const uploadVideo = async (req, res) => {
   const uploadedFile = req.file;
 
@@ -150,16 +201,27 @@ export const uploadVideo = async (req, res) => {
 
   const videoKey = getVideoKey(uploadedFile.filename);
   const videoStreamDir = path.join(streamDir, videoKey);
+  const thumbnailFilename = `${videoKey}.jpg`;
+  const thumbnailPath = path.join(
+    thumbnailDir,
+    thumbnailFilename
+  );
+  const thumbnailUrl = `/uploads/thumbnails/${thumbnailFilename}`;
   const manifestUrl = `/streams/${videoKey}/manifest.mpd`;
 
   try {
     ensureDirectory(uploadDir);
+    ensureDirectory(thumbnailDir);
     ensureDirectory(streamDir);
     removePath(videoStreamDir);
 
     await createDashManifest(
       uploadedFile.path,
       videoStreamDir
+    );
+    await createVideoThumbnail(
+      uploadedFile.path,
+      thumbnailPath
     );
 
     const video = await Video.create({
@@ -168,6 +230,7 @@ export const uploadVideo = async (req, res) => {
         path.parse(uploadedFile.originalname).name,
       description: req.body.description || '',
       originalVideo: `/uploads/${uploadedFile.filename}`,
+      thumbnailUrl,
       manifestUrl,
       qualities: renditions.map((rendition) => ({
         label: rendition.label,
