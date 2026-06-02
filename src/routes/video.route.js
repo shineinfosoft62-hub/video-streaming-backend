@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { protect } from '../middleware/auth.middleware.js';
 import { upload } from '../middleware/upload.middleware.js';
 import {
   deleteVideo,
@@ -12,6 +13,7 @@ const router = Router();
 
 router.post(
   '/',
+  protect,
   upload.single('video'),
   uploadVideo
 );
@@ -19,6 +21,6 @@ router.post(
 router.get('/', getVideos);
 router.get('/:id', getVideoById);
 router.get('/:id/manifest', getVideoManifest);
-router.delete('/:id', deleteVideo);
+router.delete('/:id', protect, deleteVideo);
 
 export default router;
