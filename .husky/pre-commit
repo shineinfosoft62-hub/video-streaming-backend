@@ -1,0 +1,2 @@
+npm run lint
+echo "Husky is working!"
